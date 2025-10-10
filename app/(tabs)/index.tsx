@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
-import { useEffect } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, StyleSheet, TouchableOpacity } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -17,16 +17,56 @@ function getServerBaseUrl() {
 }
 
 export default function HomeScreen() {
-  useEffect(() => {
-    const base = getServerBaseUrl();
-    const loginUrl = `${base}/login`;
-    Linking.openURL(loginUrl);
-  }, []);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleOpenLogin = async () => {
+    try {
+      setIsLoading(true);
+      const base = getServerBaseUrl();
+      const loginUrl = `${base}/login`;
+      
+      // Verificar si la URL se puede abrir
+      const canOpen = await Linking.canOpenURL(loginUrl);
+      
+      if (canOpen) {
+        await Linking.openURL(loginUrl);
+      } else {
+        Alert.alert(
+          'Error',
+          'No se puede abrir la URL. Verifica que el servidor esté ejecutándose.',
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      console.error('Error opening URL:', error);
+      Alert.alert(
+        'Error',
+        'Hubo un problema al abrir el enlace. Verifica la conexión.',
+        [{ text: 'OK' }]
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="title">Redirecting to Login...</ThemedText>
-      <ThemedText>Opening login page. Ensure the Express server is running on port 3000.</ThemedText>
+      <ThemedText type="title">Bienvenido a Almacén</ThemedText>
+      <ThemedText>Presiona el botón para abrir la página de login.</ThemedText>
+      
+      <TouchableOpacity 
+        style={styles.button}
+        onPress={handleOpenLogin}
+        disabled={isLoading}
+      >
+        <ThemedText style={styles.buttonText}>
+          {isLoading ? 'Abriendo...' : 'Ir a Login'}
+        </ThemedText>
+      </TouchableOpacity>
+      
+      <ThemedText style={styles.info}>
+        Servidor: {getServerBaseUrl()}
+      </ThemedText>
     </ThemedView>
   );
 }
@@ -36,7 +76,25 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     gap: 12,
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'center',
+  },
+  button: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginTop: 20,
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  info: {
+    fontSize: 12,
+    opacity: 0.7,
+    marginTop: 20,
+    textAlign: 'center',
   },
 });
